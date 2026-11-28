@@ -1,0 +1,6 @@
+# Fins de ligne : LF partout, y compris dans une copie de travail Windows
+# (core.autocrlf=true par défaut avec Git for Windows).
+# Les fichiers de infra/ sont copiés tels quels sur des VM Linux : un \r en fin
+# de ligne n'a rien à y faire (nftables.conf, sysctl.d, Netplan).
+# Les fichiers binaires sont détectés automatiquement et ne sont pas modifiés.
+* text=auto eol=lf
