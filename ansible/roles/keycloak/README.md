@@ -61,6 +61,18 @@ ansible-playbook playbooks/keycloak.yml --check --diff   # simulation
 ansible-playbook playbooks/keycloak.yml
 ```
 
+**Depuis Windows (sans WSL)**, Ansible tourne dans le conteneur d'outils, avec la clé SSH du poste
+(`~/.ssh/sirius_parking_ed25519`, déjà installée sur le routeur et sur prk-iam-01). Dans PowerShell, à la racine du dépôt :
+
+```powershell
+docker run --rm -it -v "${PWD}:/src:ro" -v "$HOME\.ssh:/cles:ro" -v "${PWD}\sessions:/journal" `
+  -e SIRIUS_SSH_USER=toto -e SIRIUS_ROUTER_WAN_IP=172.31.252.32 `
+  prk-ansible-verif bash /src/ansible/outils/conteneur-ansible.sh playbooks/keycloak.yml --check --diff
+```
+
+Le script demande le mot de passe sudo du compte SSH, puis celui à créer pour l'admin Keycloak.
+Pour l'installation réelle, relancer la même commande sans `--check --diff`.
+
 Le rôle attend que Keycloak réponde (`/health/ready`), puis vérifie que le realm est publié.
 Console d'administration : `http://10.10.20.11:8080/admin/`, avec le compte `admin-sirius`.
 Ce compte est **temporaire** pour Keycloak : créer un vrai compte administrateur, puis supprimer celui-ci.
