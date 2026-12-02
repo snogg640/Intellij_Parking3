@@ -20,6 +20,13 @@ Le TOTP n'intervient jamais à la borne : à l'entrée du parking, c'est le QR c
 La liste `requiredActions` reprend toutes les actions par défaut de Keycloak 26.8. Si on n'en
 listait qu'une, Keycloak ne créerait pas les autres (mot de passe temporaire, mise à jour du profil…).
 
+## Mémoire
+
+prk-iam-01 n'a que 1 Go de RAM, et le cluster de l'école est presque plein. Le conteneur est plafonné
+à `keycloak_memoire_max` (600 Mo) : la JVM s'adapte à cette limite, et un dépassement ne touche que
+le conteneur, jamais le système de la VM. Mesuré : pic à 580 Mo, preuve MFA complète OK.
+La preuve locale tourne avec la même limite.
+
 ## Pourquoi Docker
 
 - Image **officielle** du projet Keycloak (`quay.io/keycloak/keycloak`), avec une version fixée dans `defaults/main.yml`.

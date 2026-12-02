@@ -3,6 +3,9 @@ keycloak_image: quay.io/keycloak/keycloak:26.8.2
 keycloak_port: 8080              # HTTP ; le TLS sera fait par le reverse proxy de prk-gw-01 (P-1, S-1)
 keycloak_port_gestion: 9000      # /health/ready, publié seulement sur 127.0.0.1 de la VM
 keycloak_import_dir: /opt/sirius/keycloak/import   # sur la VM : fichier du realm importé au démarrage
+# prk-iam-01 n'a que 1 Go de RAM : le conteneur est plafonné pour ne jamais
+# priver le système (ni sshd). Mesuré le 03/12 : pic à 580 Mo sous 600 Mo, preuve MFA OK.
+keycloak_memoire_max: 600m
 keycloak_realm: sirius-parking
 
 # Compte administrateur créé au premier démarrage. Le mot de passe ne va jamais

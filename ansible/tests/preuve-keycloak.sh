@@ -13,6 +13,7 @@ ici="$(cd "$(dirname "$0")" && pwd)"
 racine="$(cd "$ici/../.." && { pwd -W 2>/dev/null || pwd; })"   # pwd -W : chemin C:/… sous Git Bash
 outils=prk-ansible-verif
 image_kc="$(sed -n 's/^keycloak_image: *//p' "$ici/../roles/keycloak/defaults/main.yml")"
+memoire="$(sed -n 's/^keycloak_memoire_max: *//p' "$ici/../roles/keycloak/defaults/main.yml")"
 id="prk-preuve-kc-$$"
 admin_mdp="$(od -An -N18 -tx1 /dev/urandom | tr -d ' \n')"   # jetable, jamais écrit sur disque
 
@@ -33,9 +34,9 @@ docker run --rm -w / -v "$racine:/src:ro" -v "$id:/import" -e RENDU_DIR=/tmp/ren
   ansible-playbook tests/rendu.yml --limit keycloak >/tmp/rendu.log 2>&1 || { cat /tmp/rendu.log; exit 1; }
   cp /tmp/rendu/prk-iam-01/realm-sirius-parking.json /import/ && chmod 644 /import/*'
 
-echo "==> Démarrage de $image_kc (local, jetable)"
+echo "==> Démarrage de $image_kc (local, jetable, mémoire max $memoire comme sur la VM)"
 docker network create "$id" >/dev/null
-docker run -d --name "$id" --network "$id" --network-alias keycloak \
+docker run -d --name "$id" --memory="$memoire" --network "$id" --network-alias keycloak \
   -v "$id:/opt/keycloak/data/import:ro" \
   -e KC_DB=dev-file -e KC_HTTP_ENABLED=true -e KC_HOSTNAME_STRICT=false -e KC_HEALTH_ENABLED=true \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin-preuve -e KC_BOOTSTRAP_ADMIN_PASSWORD="$admin_mdp" \

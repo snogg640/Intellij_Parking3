@@ -18,6 +18,7 @@
     image: "{{ keycloak_image }}"
     command: [start, --import-realm]   # import seulement si le realm n'existe pas encore
     restart_policy: unless-stopped
+    memory: "{{ keycloak_memoire_max }}"   # la JVM s'adapte à cette limite
     published_ports:
       - "{{ keycloak_port }}:8080"
       - "127.0.0.1:{{ keycloak_port_gestion }}:9000"
