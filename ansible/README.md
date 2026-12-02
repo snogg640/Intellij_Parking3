@@ -6,7 +6,7 @@ Ces fichiers **décrivent** l'infrastructure ; ils n'ont pas été appliqués : 
 
 | Où | Quoi |
 |---|---|
-| `group_vars/all.yml` | VLAN (id, sous-réseau, interface du routeur), DNS, versions |
+| `inventory/group_vars/all.yml` | VLAN (id, sous-réseau, interface du routeur), DNS, versions |
 | `inventory/hosts.yml` | Les machines : nom, VLAN, numéro d'hôte, services |
 | `roles/*/templates` | Modèles Jinja2 : IP, passerelle, interfaces sont **calculées** depuis les variables |
 
@@ -29,6 +29,21 @@ ansible-inventory --graph
 ansible-playbook playbooks/site.yml --syntax-check
 ansible-playbook playbooks/site.yml --check --diff
 ```
+
+`group_vars/` est rangé **à côté de l'inventaire** (`inventory/group_vars/`) : c'est le seul
+endroit que lisent à la fois `ansible-playbook playbooks/…` et `ansible-inventory`.
+Placé dans `ansible/group_vars/`, il n'est pas chargé par les playbooks (`'vlans' is undefined`).
+
+## Vérifier sans toucher aux VM
+
+```
+ansible/tests/verifier.sh
+```
+
+Tout tourne dans Docker (sous Windows : depuis Git Bash) : `ansible-lint`, `--syntax-check`,
+rendu des templates de toutes les machines (`tests/rendu.yml`), puis `netplan generate`
+(Ubuntu 24.04) sur chaque Netplan et `nft -c` sur le `nftables.conf` du routeur.
+Le script sort en erreur (code ≠ 0) dès qu'un contrôle échoue : c'est l'étape « vérification » de la future CI.
 
 ## Contenu
 

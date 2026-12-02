@@ -16,7 +16,7 @@
     state: present
     reload: true
 
-- name: nftables installé
+- name: Paquet nftables installé
   ansible.builtin.apt:
     name: nftables
     state: present
@@ -28,7 +28,7 @@
     mode: "0644"
   notify: Recharger nftables
 
-- name: nftables actif au démarrage
+- name: Service nftables actif au démarrage
   ansible.builtin.service:
     name: nftables
     enabled: true

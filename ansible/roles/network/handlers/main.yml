@@ -1,3 +1,4 @@
 ---
 - name: Appliquer netplan
   ansible.builtin.command: netplan apply
+  changed_when: true   # handler : lancé seulement quand le Netplan a changé
