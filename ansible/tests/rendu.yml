@@ -45,3 +45,18 @@
       loop:
         - { src: netplan-router.yaml.j2, dest: 00-installer-config.yaml }
         - { src: nftables.conf.j2, dest: nftables.conf }
+
+- name: Rendu du realm Keycloak
+  hosts: keycloak
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    rendu_dir: "{{ lookup('ansible.builtin.env', 'RENDU_DIR') | default('/tmp/rendu', true) }}"
+  tasks:
+    - name: Même tâche que le déploiement, écrite dans le dossier de rendu
+      ansible.builtin.include_role:
+        name: keycloak
+        tasks_from: realm.yml
+      vars:
+        keycloak_import_dir: "{{ rendu_dir }}/{{ inventory_hostname }}"

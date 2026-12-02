@@ -1,0 +1,13 @@
+---
+# Séparé de main.yml pour que tests/rendu.yml rende exactement le même fichier.
+- name: Dossier d'import du realm
+  ansible.builtin.file:
+    path: "{{ keycloak_import_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Realm sirius-parking (MFA TOTP obligatoire, plaque à l'inscription)
+  ansible.builtin.template:
+    src: realm-sirius-parking.json.j2
+    dest: "{{ keycloak_import_dir }}/realm-sirius-parking.json"
+    mode: "0644"   # lu par l'utilisateur du conteneur ; aucun secret dedans

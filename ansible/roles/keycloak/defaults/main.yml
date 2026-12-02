@@ -1,0 +1,61 @@
+---
+keycloak_image: quay.io/keycloak/keycloak:26.8.2
+keycloak_port: 8080              # HTTP ; le TLS sera fait par le reverse proxy de prk-gw-01 (P-1, S-1)
+keycloak_port_gestion: 9000      # /health/ready, publié seulement sur 127.0.0.1 de la VM
+keycloak_import_dir: /opt/sirius/keycloak/import   # sur la VM : fichier du realm importé au démarrage
+keycloak_realm: sirius-parking
+
+# Compte administrateur créé au premier démarrage. Le mot de passe ne va jamais
+# dans Git : il est lu dans la variable d'environnement du poste qui lance Ansible.
+keycloak_admin_user: admin-sirius
+keycloak_admin_password: "{{ lookup('ansible.builtin.env', 'SIRIUS_KEYCLOAK_ADMIN_PASSWORD') }}"
+
+# Application (front) : client public + PKCE. À remplacer par l'URL publique
+# quand le reverse proxy existera (P-1).
+keycloak_app_redirect_uris: ["http://localhost:3000/*"]
+keycloak_app_web_origins: ["+"]   # "+" = les origines des redirect URIs
+
+# Profil utilisateur : champs du formulaire d'inscription. La plaque est
+# obligatoire (UC enrôlement) et passe dans le jeton (claim "plaque").
+keycloak_profil_utilisateur:
+  attributes:
+    - name: username
+      displayName: "${username}"
+      validations:
+        length: { min: 3, max: 255 }
+        username-prohibited-characters: {}
+        up-username-not-idn-homograph: {}
+      permissions: { view: [admin, user], edit: [admin, user] }
+    - name: email
+      displayName: "${email}"
+      validations:
+        email: {}
+        length: { max: 255 }
+      required: { roles: [user] }
+      permissions: { view: [admin, user], edit: [admin, user] }
+    - name: firstName
+      displayName: "${firstName}"
+      validations:
+        length: { max: 255 }
+        person-name-prohibited-characters: {}
+      required: { roles: [user] }
+      permissions: { view: [admin, user], edit: [admin, user] }
+    - name: lastName
+      displayName: "${lastName}"
+      validations:
+        length: { max: 255 }
+        person-name-prohibited-characters: {}
+      required: { roles: [user] }
+      permissions: { view: [admin, user], edit: [admin, user] }
+    - name: plaque
+      displayName: "Plaque d'immatriculation (AB-123-CD)"
+      validations:
+        pattern:
+          pattern: "^[A-Z]{2}-[0-9]{3}-[A-Z]{2}$"
+          error-message: "Plaque attendue au format AB-123-CD"
+      required: { roles: [user] }
+      permissions: { view: [admin, user], edit: [admin, user] }
+  groups:
+    - name: user-metadata
+      displayHeader: User metadata
+      displayDescription: Attributes, which refer to user metadata
