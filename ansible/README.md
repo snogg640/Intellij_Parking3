@@ -35,5 +35,5 @@ ansible-playbook playbooks/site.yml --check --diff
 - `playbooks/site.yml` : enchaîne routeur, réseau, Docker, Kafka
 - `roles/router` : routage IPv4 + NAT (nftables) sur `prk-routage-01`
 - `roles/network` : Netplan de chaque VM (généré depuis les variables)
-- `roles/docker` : installation de Docker
-- `roles/kafka` : Kafka (KRaft) sur le groupe `data`
+- `roles/docker` : installation de Docker (pour les services qui en ont besoin ; pas Kafka)
+- `roles/kafka` : Kafka natif (Java, archive officielle, service systemd, KRaft) sur le groupe `data`

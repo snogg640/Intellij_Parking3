@@ -1,0 +1,11 @@
+[Unit]
+Description=Apache Kafka (KRaft)
+After=network.target
+
+[Service]
+User={{ kafka_user }}
+ExecStart={{ kafka_home }}/bin/kafka-server-start.sh {{ kafka_home }}/config/sirius.properties
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
