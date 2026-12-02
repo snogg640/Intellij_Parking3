@@ -1,0 +1,20 @@
+---
+- name: Routeur central (routage + NAT)
+  hosts: router
+  become: true
+  roles: [router]
+
+- name: Réseau des VM (Netplan)
+  hosts: vms
+  become: true
+  roles: [network]
+
+- name: Docker sur les VM qui font tourner des conteneurs
+  hosts: data:admin:dmz
+  become: true
+  roles: [docker]
+
+- name: Kafka (bus de données)
+  hosts: data
+  become: true
+  roles: [kafka]

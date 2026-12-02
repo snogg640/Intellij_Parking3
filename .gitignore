@@ -1,0 +1,11 @@
+# Jamais de secrets dans le dépôt
+*.env
+.env*
+*.key
+*.pem
+*.p12
+*.jks
+*password*
+*secret*
+vault*.yml
+*.retry

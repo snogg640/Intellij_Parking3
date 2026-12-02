@@ -1,0 +1,16 @@
+# Géré par Ansible : ne pas modifier à la main
+network:
+  version: 2
+  ethernets:
+    {{ nic_name }}:
+      dhcp4: false
+      addresses:
+        - {{ vlans[vlan].prefix }}.{{ host_id }}/24
+      routes:
+        - to: default
+          via: {{ vlans[vlan].prefix }}.{{ gateway_host_id }}
+      nameservers:
+        addresses:
+{% for dns in dns_servers %}
+          - {{ dns }}
+{% endfor %}

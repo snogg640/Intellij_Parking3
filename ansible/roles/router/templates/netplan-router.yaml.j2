@@ -1,0 +1,12 @@
+# Géré par Ansible : ne pas modifier à la main
+network:
+  version: 2
+  ethernets:
+    {{ router_wan_nic }}:
+      dhcp4: true
+{% for name, v in vlans.items() %}
+    {{ v.router_nic }}:   # {{ name }} (VLAN {{ v.id }})
+      dhcp4: false
+      addresses:
+        - {{ v.prefix }}.{{ gateway_host_id }}/24
+{% endfor %}

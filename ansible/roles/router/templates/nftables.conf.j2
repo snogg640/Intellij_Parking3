@@ -3,6 +3,6 @@ flush ruleset
 table ip nat {
   chain postrouting {
     type nat hook postrouting priority srcnat;
-    oifname "ens160" masquerade
+    oifname "{{ router_wan_nic }}" masquerade
   }
 }

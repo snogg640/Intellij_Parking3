@@ -1,0 +1,13 @@
+---
+- name: Netplan généré depuis les variables
+  ansible.builtin.template:
+    src: netplan.yaml.j2
+    dest: /etc/netplan/00-installer-config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Appliquer netplan
+
+- name: Nom d'hôte = nom de l'inventaire
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"

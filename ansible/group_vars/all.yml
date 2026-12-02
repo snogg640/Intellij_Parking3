@@ -1,0 +1,23 @@
+---
+# Réseau : source unique de vérité pour les VLAN
+dns_servers:
+  - 172.31.251.249          # DNS de l'école
+
+nic_name: ens160            # carte des VM (une seule)
+
+vlans:
+  dmz:      { id: 84, prefix: "10.10.10", router_nic: ens161, portgroup: SIRIUS-PARKING-DMZ }
+  services: { id: 85, prefix: "10.10.20", router_nic: ens192, portgroup: SIRIUS-PARKING-SERVICES }
+  data:     { id: 86, prefix: "10.10.30", router_nic: ens224, portgroup: SIRIUS-PARKING-DATA }
+  admin:    { id: 87, prefix: "10.10.99", router_nic: ens256, portgroup: SIRIUS-PARKING-ADMIN }
+
+gateway_host_id: 1          # passerelle = préfixe.1 (le routeur)
+router_wan_nic: ens160      # carte du routeur vers le réseau de l'école
+
+# Connexion : rebond SSH via le routeur
+ansible_user: "{{ lookup('env', 'SIRIUS_SSH_USER') }}"
+router_wan_ip: "{{ lookup('env', 'SIRIUS_ROUTER_WAN_IP') }}"
+
+# Kafka
+kafka_image: apache/kafka:3.9.0
+kafka_topics: [reservations, places, mesures, notifications, prolongations]

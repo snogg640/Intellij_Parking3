@@ -1,0 +1,35 @@
+---
+- name: Netplan du routeur (WAN en DHCP, une carte par VLAN)
+  ansible.builtin.template:
+    src: netplan-router.yaml.j2
+    dest: /etc/netplan/00-installer-config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Appliquer netplan
+
+- name: Routage IPv4 activé
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_file: /etc/sysctl.d/99-sirius-router.conf
+    state: present
+    reload: true
+
+- name: nftables installé
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+
+- name: NAT (masquerade) vers le réseau de l'école
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: "0644"
+  notify: Recharger nftables
+
+- name: nftables actif au démarrage
+  ansible.builtin.service:
+    name: nftables
+    enabled: true
+    state: started
