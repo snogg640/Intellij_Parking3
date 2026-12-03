@@ -19,6 +19,7 @@
     state: directory
     owner: "{{ kafka_user }}"
     group: "{{ kafka_user }}"
+    mode: "0755"
   loop: ["{{ kafka_home }}", "{{ kafka_data_dir }}"]
 
 - name: Archive Kafka décompressée
@@ -48,6 +49,7 @@
   args:
     executable: /bin/bash
     creates: "{{ kafka_data_dir }}/meta.properties"
+  become: true
   become_user: "{{ kafka_user }}"
 
 - name: Service systemd

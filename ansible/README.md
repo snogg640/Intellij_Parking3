@@ -41,7 +41,8 @@ ansible/tests/verifier.sh
 ```
 
 Tout tourne dans Docker (sous Windows : depuis Git Bash) : `ansible-lint`, `--syntax-check`,
-rendu des templates de toutes les machines (`tests/rendu.yml`), puis `netplan generate`
+rendu des templates de toutes les machines (`tests/rendu.yml` : Netplan, nftables, broker
+et service Kafka), puis `netplan generate`
 (Ubuntu 24.04) sur chaque Netplan et `nft -c` sur le `nftables.conf` du routeur.
 Le script sort en erreur (code ≠ 0) dès qu'un contrôle échoue : c'est l'étape « vérification » de la future CI.
 
