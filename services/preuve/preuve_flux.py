@@ -155,9 +155,15 @@ def scenario(alice, bob):
     titre("2. Réservation (service Réservation)")
     statut, _ = pk.appel_json(RES + "/reservations")
     verifier(statut == 401, "sans jeton : refusé (%s)" % statut)
-    statut, r = reserver(j_alice, "A12", {"userId": "victime"})
+    # Sur les VM, la base garde les réservations : une démo lancée moins de 2 h avant occupe
+    # encore A12 (refus 409, chevauchement). On prend alors une autre place, sans échec.
+    for place in ["A12"] + ["A%d" % (13 + secrets.randbelow(87)) for _ in range(6)]:
+        statut, r = reserver(j_alice, place, {"userId": "victime"})
+        if statut != 409:
+            break
+        info("place %s encore réservée par une démo précédente : on en prend une autre" % place)
     if not verifier(statut == 201 and r.get("userId") == sub_alice,
-                    "Alice réserve la place A12 : l'abonné vient du jeton, « userId: victime » est ignoré"):
+                    "Alice réserve la place %s : l'abonné vient du jeton, « userId: victime » est ignoré" % place):
         return
     rid = r["id"]
     info("réservation n°%s, statut %s" % (rid, r.get("status")))
