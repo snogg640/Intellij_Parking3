@@ -19,4 +19,4 @@ ansible_user: "{{ lookup('env', 'SIRIUS_SSH_USER') }}"
 router_wan_ip: "{{ lookup('env', 'SIRIUS_ROUTER_WAN_IP') }}"
 
 # Kafka (installé nativement, sans Docker)
-kafka_topics: [reservations, places, mesures, notifications, prolongations]
+kafka_topics: [reservations, places, mesures, notifications, prolongations, acces]   # acces : entrées/sorties/refus à la borne (service Accès)
