@@ -1,0 +1,86 @@
+---
+# Rend les templates des rôles dans un dossier local, sans se connecter aux VM.
+# Lancé par tests/verifier.sh : les fichiers rendus sont ensuite validés par
+# `netplan generate` et `nft -c` dans des conteneurs.
+# Il passe par le même inventaire et les mêmes group_vars que playbooks/site.yml.
+- name: Rendu du Netplan des VM
+  hosts: vms
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    rendu_dir: "{{ lookup('ansible.builtin.env', 'RENDU_DIR') | default('/tmp/rendu', true) }}"
+  tasks:
+    - name: Dossier de la machine
+      ansible.builtin.file:
+        path: "{{ rendu_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Netplan de la VM
+      ansible.builtin.template:
+        src: ../roles/network/templates/netplan.yaml.j2
+        dest: "{{ rendu_dir }}/{{ inventory_hostname }}/00-installer-config.yaml"
+        mode: "0600"
+
+- name: Rendu des fichiers du routeur
+  hosts: router
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    rendu_dir: "{{ lookup('ansible.builtin.env', 'RENDU_DIR') | default('/tmp/rendu', true) }}"
+  tasks:
+    - name: Dossier du routeur
+      ansible.builtin.file:
+        path: "{{ rendu_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Netplan et nftables du routeur
+      ansible.builtin.template:
+        src: "../roles/router/templates/{{ item.src }}"
+        dest: "{{ rendu_dir }}/{{ inventory_hostname }}/{{ item.dest }}"
+        mode: "0600"
+      loop:
+        - { src: netplan-router.yaml.j2, dest: 00-installer-config.yaml }
+        - { src: nftables.conf.j2, dest: nftables.conf }
+
+- name: Rendu de la configuration Kafka
+  hosts: data
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    rendu_dir: "{{ lookup('ansible.builtin.env', 'RENDU_DIR') | default('/tmp/rendu', true) }}"
+  roles:
+    - role: kafka   # pour ses defaults (kafka_port, kafka_data_dir…) : ses tâches ne sont pas lancées
+      when: false
+  tasks:
+    - name: Dossier de la machine
+      ansible.builtin.file:
+        path: "{{ rendu_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Broker et service systemd
+      ansible.builtin.template:
+        src: "../roles/kafka/templates/{{ item }}.j2"
+        dest: "{{ rendu_dir }}/{{ inventory_hostname }}/{{ item }}"
+        mode: "0644"
+      loop: [sirius.properties, kafka.service]
+
+- name: Rendu du realm Keycloak
+  hosts: keycloak
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    rendu_dir: "{{ lookup('ansible.builtin.env', 'RENDU_DIR') | default('/tmp/rendu', true) }}"
+  tasks:
+    - name: Même tâche que le déploiement, écrite dans le dossier de rendu
+      ansible.builtin.include_role:
+        name: keycloak
+        tasks_from: realm.yml
+      vars:
+        keycloak_import_dir: "{{ rendu_dir }}/{{ inventory_hostname }}"

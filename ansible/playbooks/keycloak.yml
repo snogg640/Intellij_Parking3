@@ -1,0 +1,14 @@
+---
+# Keycloak (authentification + MFA TOTP) sur prk-iam-01 UNIQUEMENT.
+# Se lance seul : ne touche ni au réseau, ni au routeur, ni aux autres VM
+# (décision d'équipe : l'Ansible réseau n'est pas appliqué).
+#
+#   cd ansible
+#   export SIRIUS_SSH_USER=... SIRIUS_ROUTER_WAN_IP=...
+#   export SIRIUS_KEYCLOAK_ADMIN_PASSWORD=...        # jamais dans Git
+#   ansible-playbook playbooks/keycloak.yml --check --diff   # simulation
+#   ansible-playbook playbooks/keycloak.yml
+- name: Docker puis Keycloak sur prk-iam-01
+  hosts: keycloak
+  become: true
+  roles: [docker, keycloak]

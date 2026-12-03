@@ -1,0 +1,62 @@
+---
+# Message visible (pas de no_log) : il ne contient jamais le mot de passe.
+- name: Mot de passe administrateur fourni (SIRIUS_KEYCLOAK_ADMIN_PASSWORD)
+  ansible.builtin.fail:
+    msg: >-
+      Mot de passe admin Keycloak absent ou trop court (12 caractères minimum).
+      Le fournir dans SIRIUS_KEYCLOAK_ADMIN_PASSWORD (outils/conteneur-ansible.sh le demande).
+      Il ne va jamais dans Git.
+  when: keycloak_admin_password | length < 12
+
+- name: Fichier du realm à importer
+  ansible.builtin.import_tasks: realm.yml
+
+- name: Docker présent sur la VM ?
+  ansible.builtin.stat:
+    path: /usr/bin/docker
+  register: keycloak_docker
+
+- name: Simulation sur une VM sans Docker
+  ansible.builtin.debug:
+    msg: >-
+      Docker n'est pas encore installé : en simulation (--check), le conteneur
+      Keycloak et ses vérifications sont sautés. Ils seront faits au vrai déploiement.
+  when: ansible_check_mode and not keycloak_docker.stat.exists
+
+- name: Conteneur Keycloak et vérifications
+  when: not (ansible_check_mode and not keycloak_docker.stat.exists)
+  block:
+    # Mêmes options que le Keycloak de test de tests/preuve-keycloak.sh : garder les deux alignés.
+    - name: Conteneur Keycloak (image officielle, mode production)
+      community.docker.docker_container:
+        name: keycloak
+        image: "{{ keycloak_image }}"
+        command: [start, --import-realm]   # import seulement si le realm n'existe pas encore
+        restart_policy: unless-stopped
+        memory: "{{ keycloak_memoire_max }}"   # la JVM s'adapte à cette limite
+        published_ports:
+          - "{{ keycloak_port }}:8080"
+          - "127.0.0.1:{{ keycloak_port_gestion }}:9000"
+        volumes:
+          - keycloak-data:/opt/keycloak/data                       # base H2 (dev-file), voir README du rôle
+          - "{{ keycloak_import_dir }}:/opt/keycloak/data/import:ro"
+        env:
+          KC_DB: dev-file
+          KC_HTTP_ENABLED: "true"
+          KC_HOSTNAME_STRICT: "false"
+          KC_HEALTH_ENABLED: "true"
+          KC_BOOTSTRAP_ADMIN_USERNAME: "{{ keycloak_admin_user }}"
+          KC_BOOTSTRAP_ADMIN_PASSWORD: "{{ keycloak_admin_password }}"
+      no_log: true   # l'environnement contient le mot de passe administrateur
+
+    - name: Keycloak prêt (sonde de santé)
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ keycloak_port_gestion }}/health/ready"
+      register: keycloak_sante
+      until: keycloak_sante.status == 200
+      retries: 36
+      delay: 5
+
+    - name: Realm publié (configuration OpenID)
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ keycloak_port }}/realms/{{ keycloak_realm }}/.well-known/openid-configuration"
