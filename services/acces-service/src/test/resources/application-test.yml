@@ -1,0 +1,10 @@
+sirius:
+  kafka:
+    enabled: false
+  securite:   # jamais contactés : les tests fabriquent leurs jetons et simulent Réservation
+    jwk-set-uri: http://localhost:1/certs
+    issuer: http://localhost:1/realms/sirius-parking
+    token-uri: http://localhost:1/token
+    client-secret: test
+  reservation:
+    url: http://localhost:1
