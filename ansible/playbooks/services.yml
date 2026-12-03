@@ -1,0 +1,91 @@
+---
+# Cas d'usage sécurité : services Réservation et Accès sur prk-resa-01 (Java 17 + systemd),
+# branchés sur Keycloak (prk-iam-01) et Kafka (prk-data-01). Se lance seul, comme keycloak.yml.
+# Prérequis : jars construits (mvn -q package -DskipTests dans services/<service>),
+# Keycloak déployé avec les comptes machines (playbooks/keycloak.yml).
+#
+#   ansible-playbook playbooks/services.yml --check --diff   # simulation
+#   ansible-playbook playbooks/services.yml
+- name: Secret du compte machine service-acces, lu dans Keycloak sur prk-iam-01
+  hosts: keycloak
+  gather_facts: false
+  tasks:
+    - name: Secret lu par l'API d'administration (jamais affiché)
+      ansible.builtin.include_role:
+        name: keycloak
+        tasks_from: secret-client.yml
+      vars:
+        keycloak_client_secret_de: service-acces
+      when: not ansible_check_mode
+
+- name: Réservation et Accès sur prk-resa-01
+  hosts: microservices
+  become: true
+  vars:
+    # Adresses calculées depuis l'inventaire (source unique), jamais écrites en dur.
+    iam: "{{ groups['keycloak'][0] }}"
+    data: "{{ groups['data'][0] }}"
+    keycloak_url: "http://{{ vlans[hostvars[iam].vlan].prefix }}.{{ hostvars[iam].host_id }}:8080"
+    kafka_bootstrap: "{{ vlans[hostvars[data].vlan].prefix }}.{{ hostvars[data].host_id }}:9092"
+    services_dir: "{{ playbook_dir }}/../../services"
+  tasks:
+    - name: Réservation (port 8082, base H2 dans /var/lib/sirius/reservation-service)
+      ansible.builtin.include_role:
+        name: microservice
+      vars:
+        microservice_nom: reservation-service
+        microservice_jar: "{{ services_dir }}/reservation-service/target/reservation-service-1.0.0.jar"
+        microservice_port: 8082
+        microservice_env:
+          SERVER_PORT: 8082
+          DB_URL: "jdbc:h2:file:/var/lib/sirius/reservation-service/reservation;MODE=MySQL"
+          DB_USER: sa
+          DB_PASSWORD: ""
+          KAFKA_BOOTSTRAP_SERVERS: "{{ kafka_bootstrap }}"
+          KEYCLOAK_URL: "{{ keycloak_url }}"
+
+    - name: Accès (port 8083) avec le secret du compte machine service-acces
+      ansible.builtin.include_role:
+        name: microservice
+      vars:
+        microservice_nom: acces-service
+        microservice_jar: "{{ services_dir }}/acces-service/target/acces-service-1.0.0.jar"
+        microservice_port: 8083
+        microservice_env:
+          SERVER_PORT: 8083
+          KAFKA_BOOTSTRAP_SERVERS: "{{ kafka_bootstrap }}"
+          KEYCLOAK_URL: "{{ keycloak_url }}"
+          RESERVATION_URL: "http://127.0.0.1:8082"
+          ACCES_CLIENT_SECRET: "{{ hostvars[iam].keycloak_secret_client | default('simulation') }}"
+          QR_DUREE: PT2M
+
+    - name: Dossiers de la démo (preuve rejouable depuis prk-resa-01)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: [/opt/sirius/preuve/services/preuve, /opt/sirius/preuve/ansible/tests]
+
+    - name: Scripts de la preuve de bout en bout
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "/opt/sirius/preuve/{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - { src: "{{ services_dir }}/preuve/preuve_flux.py", dest: services/preuve/preuve_flux.py }
+        - { src: "{{ playbook_dir }}/../tests/preuve_keycloak.py", dest: ansible/tests/preuve_keycloak.py }
+
+    - name: Lanceur de la démo (adresses venant de l'inventaire)
+      ansible.builtin.copy:
+        dest: /opt/sirius/preuve/demo.sh
+        mode: "0755"
+        content: |
+          #!/usr/bin/env bash
+          # Démo du flux sécurité sur l'infrastructure réelle (généré par Ansible).
+          # Lancer sur prk-resa-01 : bash /opt/sirius/preuve/demo.sh
+          set -euo pipefail
+          echo "Rien ne s'affiche pendant la frappe : c'est normal."
+          read -rsp "Mot de passe de l'admin Keycloak (compte admin-sirius) : " KC_ADMIN_PASSWORD; echo
+          export KC_ADMIN_PASSWORD KC_ADMIN=admin-sirius PYTHONIOENCODING=utf-8
+          export KC_URL={{ keycloak_url }} RESERVATION_URL=http://127.0.0.1:8082 ACCES_URL=http://127.0.0.1:8083
+          exec python3 -I /opt/sirius/preuve/services/preuve/preuve_flux.py

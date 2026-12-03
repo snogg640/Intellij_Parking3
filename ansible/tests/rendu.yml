@@ -84,3 +84,31 @@
         tasks_from: realm.yml
       vars:
         keycloak_import_dir: "{{ rendu_dir }}/{{ inventory_hostname }}"
+
+- name: Rendu d'un microservice (unité systemd + fichier d'environnement)
+  hosts: microservices
+  gather_facts: false
+  connection: local
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    rendu_dir: "{{ lookup('ansible.builtin.env', 'RENDU_DIR') | default('/tmp/rendu', true) }}"
+    microservice_nom: acces-service
+    microservice_env: { SERVER_PORT: 8083, ACCES_CLIENT_SECRET: exemple-de-rendu }
+  roles:
+    - role: microservice   # pour ses defaults : ses tâches ne sont pas lancées
+      when: false
+  tasks:
+    - name: Dossier de la machine
+      ansible.builtin.file:
+        path: "{{ rendu_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Unité systemd et fichier d'environnement
+      ansible.builtin.template:
+        src: "../roles/microservice/templates/{{ item.src }}"
+        dest: "{{ rendu_dir }}/{{ inventory_hostname }}/{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - { src: microservice.service.j2, dest: acces-service.service }
+        - { src: microservice.env.j2, dest: acces-service.env }

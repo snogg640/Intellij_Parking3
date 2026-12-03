@@ -25,10 +25,11 @@ Host *
     ConnectTimeout 30
 EOF
 
-if [[ " $* " == *keycloak* && -z "${SIRIUS_KEYCLOAK_ADMIN_PASSWORD:-}" ]]; then
+if [[ ( " $* " == *keycloak* || " $* " == *services* ) && -z "${SIRIUS_KEYCLOAK_ADMIN_PASSWORD:-}" ]]; then
   echo "Rien ne s'affiche pendant la frappe : c'est normal."
+  echo "Keycloak déjà installé : retaper le mot de passe choisi au 1er déploiement (compte admin-sirius)."
   while :; do
-    read -rsp "Mot de passe à créer pour l'admin Keycloak (12 caractères min.) : " mdp1; echo
+    read -rsp "Mot de passe de l'admin Keycloak (12 caractères min.) : " mdp1; echo
     if (( ${#mdp1} < 12 )); then
       echo "  Trop court (${#mdp1} caractères, il en faut 12). Recommence."; continue
     fi

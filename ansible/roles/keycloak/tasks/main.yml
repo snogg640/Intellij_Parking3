@@ -60,3 +60,7 @@
     - name: Realm publié (configuration OpenID)
       ansible.builtin.uri:
         url: "http://127.0.0.1:{{ keycloak_port }}/realms/{{ keycloak_realm }}/.well-known/openid-configuration"
+
+    - name: Realm existant mis à jour (ajouts seulement ; appels réels à Keycloak, pas en simulation)
+      ansible.builtin.include_tasks: maj-realm.yml
+      when: not ansible_check_mode

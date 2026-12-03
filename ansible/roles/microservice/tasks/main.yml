@@ -1,0 +1,85 @@
+---
+- name: Jar construit sur le poste pour {{ microservice_nom }}
+  ansible.builtin.stat:
+    path: "{{ microservice_jar }}"
+  delegate_to: localhost
+  become: false
+  register: microservice_jar_local
+
+- name: Jar présent, sinon lancer mvn package pour {{ microservice_nom }}
+  ansible.builtin.assert:
+    that: microservice_jar_local.stat.exists
+    fail_msg: "{{ microservice_jar }} absent : lancer « mvn -q package -DskipTests » dans services/{{ microservice_nom }}"
+    quiet: true
+
+- name: Java 17 (JRE sans interface)
+  ansible.builtin.apt:
+    name: openjdk-17-jre-headless
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Utilisateur système des microservices
+  ansible.builtin.user:
+    name: "{{ microservice_utilisateur }}"
+    system: true
+    home: /opt/sirius
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Dossiers (programme root, données au service, secrets root)
+  ansible.builtin.file:
+    path: "{{ item.chemin }}"
+    state: directory
+    owner: "{{ item.proprio }}"
+    group: "{{ item.proprio }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { chemin: "{{ microservice_dossier }}", proprio: root, mode: "0755" }
+    - { chemin: "{{ microservice_donnees }}", proprio: "{{ microservice_utilisateur }}", mode: "0750" }
+    - { chemin: /etc/sirius, proprio: root, mode: "0755" }
+
+- name: Programme de {{ microservice_nom }}
+  ansible.builtin.copy:
+    src: "{{ microservice_jar }}"
+    dest: "{{ microservice_dossier }}/app.jar"
+    owner: root
+    group: root
+    mode: "0644"
+  register: microservice_programme
+
+- name: Configuration et secrets (variables d'environnement)
+  ansible.builtin.template:
+    src: microservice.env.j2
+    dest: "/etc/sirius/{{ microservice_nom }}.env"
+    owner: root
+    group: root
+    mode: "0600"
+  register: microservice_config
+  no_log: true   # peut contenir des secrets (ex. ACCES_CLIENT_SECRET)
+
+- name: Service systemd
+  ansible.builtin.template:
+    src: microservice.service.j2
+    dest: "/etc/systemd/system/{{ microservice_nom }}.service"
+    mode: "0644"
+  register: microservice_unite
+
+- name: Service actif au démarrage, relancé si quelque chose a changé
+  ansible.builtin.systemd:
+    name: "{{ microservice_nom }}"
+    enabled: true
+    daemon_reload: "{{ microservice_unite is changed }}"
+    state: "{{ 'restarted' if (microservice_programme is changed or microservice_config is changed
+             or microservice_unite is changed) else 'started' }}"
+  # En simulation, une unité pas encore créée n'existe pas pour systemd : on saute.
+  when: not (ansible_check_mode and microservice_unite is changed)
+
+- name: Service prêt (sonde de santé)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ microservice_port }}/actuator/health"
+  register: microservice_sante
+  until: microservice_sante.status == 200
+  retries: 40
+  delay: 3
+  when: not ansible_check_mode

@@ -1,0 +1,66 @@
+---
+# Realm déjà présent (--import-realm ne réimporte jamais un realm existant) : on ajoute ce que
+# le modèle contient en plus (clients, rôles, comptes machines, mappers) sans rien écraser
+# ni supprimer. Les comptes des abonnés et leurs TOTP ne sont pas touchés.
+- name: Jeton administrateur (realm master)
+  ansible.builtin.import_tasks: jeton-admin.yml
+
+- name: Contenu attendu du realm (même modèle que l'import)
+  ansible.builtin.set_fact:
+    keycloak_realm_attendu: "{{ lookup('ansible.builtin.template', 'realm-sirius-parking.json.j2') }}"   # JSON décodé par Ansible
+
+- name: Ajout de ce qui manque (partialImport, les éléments existants sont laissés tels quels)
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ keycloak_port }}/admin/realms/{{ keycloak_realm }}/partialImport"
+    method: POST
+    body_format: json
+    headers: { Authorization: "Bearer {{ keycloak_jeton_admin }}" }
+    body:
+      ifResourceExists: SKIP
+      clients: "{{ keycloak_realm_attendu.clients }}"
+      roles: "{{ keycloak_realm_attendu.roles }}"
+      users: "{{ keycloak_realm_attendu.users }}"
+  register: keycloak_ajouts
+  changed_when: keycloak_ajouts.json.added | int > 0
+
+- name: Éléments ajoutés au realm
+  ansible.builtin.debug:
+    msg: "{{ keycloak_ajouts.json.results | selectattr('action', 'equalto', 'ADDED')
+             | map(attribute='resourceType') | zip(keycloak_ajouts.json.results
+             | selectattr('action', 'equalto', 'ADDED') | map(attribute='resourceName')) | map('join', ' ') | list }}"
+
+- name: Clients du realm, avec leurs mappers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ keycloak_port }}/admin/realms/{{ keycloak_realm }}/clients"
+    headers: { Authorization: "Bearer {{ keycloak_jeton_admin }}" }
+  register: keycloak_clients
+
+# partialImport saute un client existant : un mapper ajouté au modèle (ex. audience
+# sirius-api sur sirius-app) doit être ajouté à part.
+- name: Mappers du modèle absents des clients existants
+  ansible.builtin.set_fact:
+    keycloak_mappers_manquants: >-
+      {%- set ns = namespace(liste=[]) -%}
+      {%- for c in keycloak_realm_attendu.clients -%}
+      {%- set existants = keycloak_clients.json | selectattr('clientId', 'equalto', c.clientId) | list -%}
+      {%- if existants -%}
+      {%- set noms = existants[0].protocolMappers | default([]) | map(attribute='name') | list -%}
+      {%- for m in c.protocolMappers | default([]) if m.name not in noms -%}
+      {%- set ns.liste = ns.liste + [{'client': c.clientId, 'id': existants[0].id, 'mapper': m}] -%}
+      {%- endfor -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {{ ns.liste }}
+
+- name: Ajout des mappers manquants
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ keycloak_port }}/admin/realms/{{ keycloak_realm }}/clients/{{ item.id }}/protocol-mappers/models"
+    method: POST
+    body_format: json
+    headers: { Authorization: "Bearer {{ keycloak_jeton_admin }}" }
+    body: "{{ item.mapper }}"
+    status_code: 201
+  loop: "{{ keycloak_mappers_manquants }}"
+  loop_control:
+    label: "{{ item.client }} : {{ item.mapper.name }}"
+  changed_when: true
