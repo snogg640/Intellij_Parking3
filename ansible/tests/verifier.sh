@@ -2,8 +2,9 @@
 # Vérifie la description Ansible sans toucher aucune VM : tout tourne dans Docker.
 #   1. ansible-lint
 #   2. ansible-playbook --syntax-check sur playbooks/site.yml
-#   3. rendu des templates de toutes les machines de l'inventaire (tests/rendu.yml),
-#      fichiers JSON rendus valides (realm Keycloak)
+#   3. rendu des templates de toutes les machines de l'inventaire (tests/rendu.yml) :
+#      Netplan, nftables du routeur, sirius.properties + kafka.service de prk-data-01,
+#      realm Keycloak de prk-iam-01 (JSON rendu validé)
 #   4. netplan generate (Ubuntu 24.04) sur chaque Netplan rendu
 #   5. nft -c (Debian) sur le nftables.conf rendu du routeur
 # Usage (depuis n'importe où) : ansible/tests/verifier.sh

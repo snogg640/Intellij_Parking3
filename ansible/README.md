@@ -43,7 +43,8 @@ ansible/tests/verifier.sh
 ```
 
 Tout tourne dans Docker (sous Windows : depuis Git Bash) : `ansible-lint`, `--syntax-check`,
-rendu des templates de toutes les machines (`tests/rendu.yml`), puis `netplan generate`
+rendu des templates de toutes les machines (`tests/rendu.yml` : Netplan, nftables, broker
+et service Kafka, realm Keycloak dont le JSON est validé), puis `netplan generate`
 (Ubuntu 24.04) sur chaque Netplan et `nft -c` sur le `nftables.conf` du routeur.
 Le script sort en erreur (code ≠ 0) dès qu'un contrôle échoue : c'est l'étape « vérification » de la future CI.
 
@@ -59,6 +60,6 @@ Le script sort en erreur (code ≠ 0) dès qu'un contrôle échoue : c'est l'ét
 - `playbooks/keycloak.yml` : Docker + Keycloak sur `prk-iam-01` uniquement (se lance seul)
 - `roles/router` : routage IPv4 + NAT (nftables) sur `prk-routage-01`
 - `roles/network` : Netplan de chaque VM (généré depuis les variables)
-- `roles/docker` : installation de Docker
-- `roles/kafka` : Kafka (KRaft) sur le groupe `data`
+- `roles/docker` : installation de Docker (pour les services qui en ont besoin ; pas Kafka)
+- `roles/kafka` : Kafka natif (Java, archive officielle, service systemd, KRaft) sur le groupe `data`
 - `roles/keycloak` : Keycloak, realm `sirius-parking` avec MFA TOTP obligatoire, sur le groupe `keycloak`

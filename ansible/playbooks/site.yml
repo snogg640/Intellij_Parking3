@@ -9,7 +9,7 @@
   become: true
   roles: [network]
 
-- name: Docker sur les VM qui font tourner des conteneurs
+- name: Docker sur les VM qui font tourner des conteneurs (pas utilisé pour Kafka)
   hosts: data:admin:dmz
   become: true
   roles: [docker]

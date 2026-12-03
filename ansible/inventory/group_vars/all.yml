@@ -18,6 +18,5 @@ router_wan_nic: ens160      # carte du routeur vers le réseau de l'école
 ansible_user: "{{ lookup('env', 'SIRIUS_SSH_USER') }}"
 router_wan_ip: "{{ lookup('env', 'SIRIUS_ROUTER_WAN_IP') }}"
 
-# Kafka
-kafka_image: apache/kafka:3.9.0
+# Kafka (installé nativement, sans Docker)
 kafka_topics: [reservations, places, mesures, notifications, prolongations]
