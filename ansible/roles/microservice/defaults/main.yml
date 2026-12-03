@@ -1,0 +1,10 @@
+---
+# Un microservice Spring Boot (jar) lancé par systemd, sans Docker (comme Kafka).
+microservice_nom: ""                  # ex. reservation-service (= nom du service systemd)
+microservice_jar: ""                  # jar construit sur le poste qui lance Ansible (mvn package)
+microservice_port: 8080
+microservice_memoire: 256m            # -Xmx : les VM ont peu de RAM
+microservice_env: {}                  # variables d'environnement (peut contenir des secrets)
+microservice_utilisateur: sirius
+microservice_dossier: "/opt/sirius/{{ microservice_nom }}"
+microservice_donnees: "/var/lib/sirius/{{ microservice_nom }}"

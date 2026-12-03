@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:reservation-test;MODE=MySQL
+    username: sa
+    password: ""
+  kafka:
+    bootstrap-servers: localhost:9092
+sirius:
+  kafka:
+    enabled: false
+    topic: reservations
+  securite:   # jamais contacté : les tests fabriquent leurs jetons (spring-security-test)
+    jwk-set-uri: http://localhost:1/certs
+    issuer: http://localhost:1/realms/sirius-parking
+    audience: sirius-api

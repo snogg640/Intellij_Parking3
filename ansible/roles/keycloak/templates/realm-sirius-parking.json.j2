@@ -39,6 +39,8 @@
     "realm": [
       { "name": "abonne", "description": "Client inscrit : réserve, paie, entre avec QR + plaque" },
       { "name": "gestionnaire", "description": "Exploitant du parking" },
+      { "name": "borne", "description": "Compte machine d'une borne : demande le contrôle QR + plaque" },
+      { "name": "service-acces", "description": "Compte machine du service Accès : lit une réservation pour le contrôle" },
       { "name": "offline_access", "description": "${role_offline-access}" },
       { "name": "uma_authorization", "description": "${role_uma_authorization}" },
       {
@@ -125,9 +127,63 @@
             "userinfo.token.claim": "true",
             "introspection.token.claim": "true"
           }
+        },
+        {
+          "name": "audience-sirius-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "sirius-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
         }
       ]
     }
+{%- for client in keycloak_comptes_machines %},
+
+    {
+      "clientId": "{{ client.id }}",
+      "name": "{{ client.nom }}",
+      "description": "Compte machine (client credentials). Secret généré par Keycloak, jamais dans Git.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-sirius-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "sirius-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+{%- endfor %}
+
+  ],
+
+  "users": [
+{%- for client in keycloak_comptes_machines %}
+
+    {
+      "username": "service-account-{{ client.id }}",
+      "enabled": true,
+      "serviceAccountClientId": "{{ client.id }}",
+      "realmRoles": ["{{ client.role }}"]
+    }{{ "," if not loop.last }}
+{%- endfor %}
+
   ],
 
   "components": {

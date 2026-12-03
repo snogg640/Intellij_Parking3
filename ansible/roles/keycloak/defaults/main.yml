@@ -18,6 +18,13 @@ keycloak_admin_password: "{{ lookup('ansible.builtin.env', 'SIRIUS_KEYCLOAK_ADMI
 keycloak_app_redirect_uris: ["http://localhost:3000/*"]
 keycloak_app_web_origins: ["+"]   # "+" = les origines des redirect URIs
 
+# Comptes machines (client credentials) : la borne et le service Accès s'authentifient
+# eux-mêmes auprès de Keycloak. Keycloak génère leur secret ; il ne va jamais dans Git
+# (un administrateur le lit dans la console ou par l'API, puis le pose sur la machine).
+keycloak_comptes_machines:
+  - { id: borne, nom: "Borne d'entrée / sortie", role: borne }
+  - { id: service-acces, nom: "Service Accès (contrôle à la borne)", role: service-acces }
+
 # Profil utilisateur : champs du formulaire d'inscription. La plaque est
 # obligatoire (UC enrôlement) et passe dans le jeton (claim "plaque").
 keycloak_profil_utilisateur:

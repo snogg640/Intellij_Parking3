@@ -1,0 +1,24 @@
+# Géré par Ansible (rôle microservice) : ne pas modifier à la main.
+[Unit]
+Description=Sirius Parking - {{ microservice_nom }}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ microservice_utilisateur }}
+Group={{ microservice_utilisateur }}
+# Lu par systemd (root) avant de lancer le service : le fichier reste en 0600 root.
+EnvironmentFile=/etc/sirius/{{ microservice_nom }}.env
+WorkingDirectory={{ microservice_donnees }}
+ExecStart=/usr/bin/java -Xmx{{ microservice_memoire }} -jar {{ microservice_dossier }}/app.jar
+Restart=on-failure
+RestartSec=5
+# Durcissement : système en lecture seule sauf ses données, pas d'élévation de privilèges.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths={{ microservice_donnees }}
+
+[Install]
+WantedBy=multi-user.target

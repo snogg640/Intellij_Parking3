@@ -1,0 +1,18 @@
+# Profil « local » : base H2 en mémoire, Kafka désactivé (aucune VM nécessaire).
+spring:
+  datasource:
+    url: jdbc:h2:mem:reservation;MODE=MySQL
+    username: sa
+    password: ""
+  kafka:
+    bootstrap-servers: localhost:9092
+  jpa:
+    show-sql: true
+
+sirius:
+  kafka:
+    enabled: false
+  securite:   # Keycloak lancé sur le poste (voir services/README.md)
+    jwk-set-uri: http://localhost:8080/realms/sirius-parking/protocol/openid-connect/certs
+    issuer: http://localhost:8080/realms/sirius-parking
+    audience: sirius-api

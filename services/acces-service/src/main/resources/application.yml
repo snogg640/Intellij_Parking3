@@ -1,0 +1,42 @@
+# Service Accès : QR d'accès (abonné) et contrôle à la borne (QR + plaque + réservation payée).
+# Aucune valeur d'infrastructure ni aucun secret en dur : tout vient de variables d'environnement.
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: acces-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+sirius:
+  kafka:
+    enabled: ${KAFKA_ENABLED:true}
+    topic: ${KAFKA_TOPIC_ACCES:acces}
+  securite:
+    # KEYCLOAK_URL : adresse où ce service joint Keycloak ; KEYCLOAK_ISSUER : émetteur attendu.
+    jwk-set-uri: ${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:sirius-parking}/protocol/openid-connect/certs
+    issuer: ${KEYCLOAK_ISSUER:${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:sirius-parking}}
+    audience: sirius-api
+    # Compte machine du service (client credentials) pour relire une réservation au contrôle.
+    token-uri: ${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:sirius-parking}/protocol/openid-connect/token
+    client-id: ${ACCES_CLIENT_ID:service-acces}
+    client-secret: ${ACCES_CLIENT_SECRET}
+  reservation:
+    url: ${RESERVATION_URL}
+  acces:
+    duree-qr: ${QR_DUREE:PT2M}          # durée de validité d'un QR
+    tolerance-entree: ${TOLERANCE_ENTREE:PT15M}   # entrée acceptée jusqu'à 15 min avant le début
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
