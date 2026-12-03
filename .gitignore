@@ -9,3 +9,6 @@
 *secret*
 vault*.yml
 *.retry
+.idea/
+*.iml
+.DS_Store

@@ -1,0 +1,14 @@
+# Profil « local » : base H2 en mémoire, Kafka désactivé (aucune VM nécessaire).
+spring:
+  datasource:
+    url: jdbc:h2:mem:reservation;MODE=MySQL
+    username: sa
+    password: ""
+  kafka:
+    bootstrap-servers: localhost:9092
+  jpa:
+    show-sql: true
+
+sirius:
+  kafka:
+    enabled: false

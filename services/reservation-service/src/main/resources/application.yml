@@ -1,0 +1,33 @@
+# Aucune valeur d'infrastructure en dur : tout vient de variables d'environnement.
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: reservation-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+sirius:
+  kafka:
+    enabled: true
+    topic: ${KAFKA_TOPIC_RESERVATIONS:reservations}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
