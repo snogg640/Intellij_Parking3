@@ -257,11 +257,15 @@ def scenario_grant_password(nom):
              % (statut, rep.get("error") if isinstance(rep, dict) else rep))
 
 
-def scenario_compte_admin(suffixe):
+def jeton_admin():
     statut, rep = appel_json("%s/realms/master/protocol/openid-connect/token" % KC, {
         "grant_type": "password", "client_id": "admin-cli",
         "username": os.environ["KC_ADMIN"], "password": os.environ["KC_ADMIN_PASSWORD"]})
-    admin = rep["access_token"] if statut == 200 else None
+    return rep["access_token"] if statut == 200 else None
+
+
+def scenario_compte_admin(suffixe):
+    admin = jeton_admin()
     if not verifier(admin is not None, "jeton administrateur (realm master)"):
         return
     nom = "cree-par-admin-" + suffixe
@@ -274,6 +278,23 @@ def scenario_compte_admin(suffixe):
     page, code, _ = connexion_mot_de_passe(Navigateur(), nom)
     verifier(code is None and page is not None and "kc-totp-settings-form" in page.formulaires,
              "première connexion : enrôlement TOTP imposé quand même")
+
+
+def nettoyer(noms):
+    """Supprime les comptes de test créés par la preuve (utile contre la vraie VM)."""
+    admin = jeton_admin()
+    if admin is None:
+        print("       nettoyage impossible (pas de jeton administrateur)")
+        return
+    supprimes = 0
+    for nom in noms:
+        _, trouves = appel_json("%s/admin/realms/%s/users?%s" % (KC, REALM, urllib.parse.urlencode(
+            {"username": nom, "exact": "true"})), jeton=admin)
+        for utilisateur in trouves or []:
+            statut, _ = appel_json("%s/admin/realms/%s/users/%s" % (KC, REALM, utilisateur["id"]),
+                                   jeton=admin, methode="DELETE")
+            supprimes += statut == 204
+    print("       %d compte(s) de test supprimé(s) : %s" % (supprimes, ", ".join(noms)))
 
 
 def scenario(titre, fonction, *args):
@@ -296,6 +317,11 @@ def main():
     scenario("2. Connexion suivante (nouvelle session)", scenario_connexion, nom, secret)
     scenario("3. Contournement par le mot de passe seul", scenario_grant_password, nom)
     scenario("4. Compte créé par un administrateur", scenario_compte_admin, suffixe)
+    print("\n== Nettoyage ==")
+    try:
+        nettoyer(["abonne-" + suffixe, "cree-par-admin-" + suffixe, "plaque-ko-" + suffixe])
+    except Exception as e:  # pylint: disable=broad-except
+        print("       nettoyage interrompu : %s: %s" % (type(e).__name__, e))
 
     print("\n%s" % ("PREUVE OK : le MFA est obligatoire" if not echecs
                     else "PREUVE EN ÉCHEC : %d contrôle(s)" % len(echecs)))
