@@ -1,0 +1,4 @@
+---
+# Configuration d'ansible-lint (lancé depuis ansible/, voir tests/verifier.sh).
+skip_list:
+  - yaml[colons]   # colonnes alignées exprès dans l'inventaire et les group_vars

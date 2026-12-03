@@ -1,7 +1,9 @@
 ---
+# python3-requests : requis sur la VM par les modules community.docker
+# (docker_container du rôle kafka) ; absent d'une Ubuntu 24.04 minimale.
 - name: Docker installé
   ansible.builtin.apt:
-    name: docker.io
+    name: [docker.io, python3-requests]
     state: present
     update_cache: true
 
