@@ -3,7 +3,8 @@
 #   1. ansible-lint
 #   2. ansible-playbook --syntax-check sur playbooks/site.yml
 #   3. rendu des templates de toutes les machines de l'inventaire (tests/rendu.yml) :
-#      Netplan, nftables du routeur, sirius.properties + kafka.service de prk-data-01
+#      Netplan, nftables du routeur, sirius.properties + kafka.service de prk-data-01,
+#      realm Keycloak de prk-iam-01 (JSON rendu validé)
 #   4. netplan generate (Ubuntu 24.04) sur chaque Netplan rendu
 #   5. nft -c (Debian) sur le nftables.conf rendu du routeur
 # Usage (depuis n'importe où) : ansible/tests/verifier.sh
@@ -36,6 +37,9 @@ docker run --rm -w / \
     ansible-playbook playbooks/site.yml --syntax-check || rc=1
     ansible-playbook tests/rendu.yml || rc=1
     echo "Fichiers rendus :"; find /rendu -type f | sort
+    for f in /rendu/*/*.json; do
+      python3 -m json.tool "$f" >/dev/null && echo "JSON valide  $f" || { echo "JSON invalide  $f"; rc=1; }
+    done
     exit $rc'
 
 echo "==> netplan generate (Ubuntu 24.04)"

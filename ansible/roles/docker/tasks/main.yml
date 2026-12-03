@@ -6,9 +6,13 @@
     name: [docker.io, python3-requests]
     state: present
     update_cache: true
+  register: docker_paquets
 
+# En simulation (--check) sur une VM sans Docker, le paquet n'est pas vraiment
+# installé : le service n'existe pas encore, on saute cette étape.
 - name: Docker actif au démarrage
   ansible.builtin.service:
     name: docker
     enabled: true
     state: started
+  when: not (ansible_check_mode and docker_paquets is changed)
