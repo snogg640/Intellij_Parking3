@@ -26,9 +26,18 @@ Host *
 EOF
 
 if [[ " $* " == *keycloak* && -z "${SIRIUS_KEYCLOAK_ADMIN_PASSWORD:-}" ]]; then
-  read -rsp "Mot de passe à créer pour l'admin Keycloak (12 caractères min.) : " SIRIUS_KEYCLOAK_ADMIN_PASSWORD
-  echo
-  export SIRIUS_KEYCLOAK_ADMIN_PASSWORD
+  echo "Rien ne s'affiche pendant la frappe : c'est normal."
+  while :; do
+    read -rsp "Mot de passe à créer pour l'admin Keycloak (12 caractères min.) : " mdp1; echo
+    if (( ${#mdp1} < 12 )); then
+      echo "  Trop court (${#mdp1} caractères, il en faut 12). Recommence."; continue
+    fi
+    read -rsp "Retape-le pour confirmer : " mdp2; echo
+    [[ "$mdp1" == "$mdp2" ]] && break
+    echo "  Les deux saisies sont différentes. Recommence."
+  done
+  export SIRIUS_KEYCLOAK_ADMIN_PASSWORD="$mdp1"; unset mdp1 mdp2
+  echo "  Mot de passe admin Keycloak accepté (note-le : compte admin-sirius)."
 fi
 
 journal="/journal/ansible-$(date +%Y%m%d-%H%M%S).log"

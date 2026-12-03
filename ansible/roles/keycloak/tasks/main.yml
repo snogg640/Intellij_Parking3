@@ -1,12 +1,12 @@
 ---
+# Message visible (pas de no_log) : il ne contient jamais le mot de passe.
 - name: Mot de passe administrateur fourni (SIRIUS_KEYCLOAK_ADMIN_PASSWORD)
-  ansible.builtin.assert:
-    that: keycloak_admin_password | length >= 12
-    fail_msg: >-
-      Exporter SIRIUS_KEYCLOAK_ADMIN_PASSWORD (12 caractères minimum) sur le poste
-      qui lance Ansible. Il ne va jamais dans Git.
-    quiet: true
-  no_log: true
+  ansible.builtin.fail:
+    msg: >-
+      Mot de passe admin Keycloak absent ou trop court (12 caractères minimum).
+      Le fournir dans SIRIUS_KEYCLOAK_ADMIN_PASSWORD (outils/conteneur-ansible.sh le demande).
+      Il ne va jamais dans Git.
+  when: keycloak_admin_password | length < 12
 
 - name: Fichier du realm à importer
   ansible.builtin.import_tasks: realm.yml
