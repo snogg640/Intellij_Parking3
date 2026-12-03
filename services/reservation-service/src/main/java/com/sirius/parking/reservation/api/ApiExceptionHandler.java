@@ -3,6 +3,7 @@ package com.sirius.parking.reservation.api;
 import com.sirius.parking.reservation.service.InvalidReservationException;
 import com.sirius.parking.reservation.service.PlaceUnavailableException;
 import com.sirius.parking.reservation.service.ReservationNotFoundException;
+import com.sirius.parking.reservation.service.ReservationStateException;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(PlaceUnavailableException.class)
     public ResponseEntity<Map<String, String>> conflict(PlaceUnavailableException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("erreur", e.getMessage()));
+    }
+
+    @ExceptionHandler(ReservationStateException.class)
+    public ResponseEntity<Map<String, String>> state(ReservationStateException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("erreur", e.getMessage()));
     }
 

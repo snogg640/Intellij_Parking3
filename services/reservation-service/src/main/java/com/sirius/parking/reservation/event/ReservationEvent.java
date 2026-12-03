@@ -14,4 +14,5 @@ public record ReservationEvent(
         Instant occurredAt) {
 
     public static final String CREATED = "RESERVATION_CREATED";
+    public static final String PAID = "RESERVATION_PAID";
 }

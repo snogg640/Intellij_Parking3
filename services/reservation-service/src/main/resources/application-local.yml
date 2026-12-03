@@ -12,3 +12,7 @@ spring:
 sirius:
   kafka:
     enabled: false
+  securite:   # Keycloak lancé sur le poste (voir services/README.md)
+    jwk-set-uri: http://localhost:8080/realms/sirius-parking/protocol/openid-connect/certs
+    issuer: http://localhost:8080/realms/sirius-parking
+    audience: sirius-api

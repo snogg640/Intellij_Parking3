@@ -2,6 +2,7 @@ package com.sirius.parking.reservation.service;
 
 import com.sirius.parking.reservation.domain.Reservation;
 import com.sirius.parking.reservation.domain.ReservationRepository;
+import com.sirius.parking.reservation.domain.ReservationStatus;
 import com.sirius.parking.reservation.event.ReservationEvent;
 import com.sirius.parking.reservation.event.ReservationEventPublisher;
 import java.time.Instant;
@@ -42,5 +43,28 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public List<Reservation> list() {
         return repository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Reservation> listForUser(String userId) {
+        return repository.findByUserIdOrderByStartTimeDesc(userId);
+    }
+
+    /**
+     * Paiement simulé (pas encore de prestataire) : seul le titulaire paie, une seule fois.
+     * La réservation d'un autre répond « introuvable » pour ne pas révéler qu'elle existe.
+     */
+    @Transactional
+    public Reservation pay(Long id, String userId) {
+        Reservation r = repository.findById(id)
+                .filter(x -> x.getUserId().equals(userId))
+                .orElseThrow(() -> new ReservationNotFoundException(id));
+        if (r.getStatus() != ReservationStatus.CONFIRMED) {
+            throw new ReservationStateException("Réservation " + id + " non payable (statut " + r.getStatus() + ")");
+        }
+        r.markPaid(Instant.now());
+        publisher.publish(new ReservationEvent(ReservationEvent.PAID, r.getId(), userId,
+                r.getParkingId(), r.getPlaceId(), r.getStartTime(), r.getEndTime(), r.getPaidAt()));
+        return r;
     }
 }

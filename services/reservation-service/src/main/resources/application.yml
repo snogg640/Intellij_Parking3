@@ -25,6 +25,12 @@ sirius:
   kafka:
     enabled: true
     topic: ${KAFKA_TOPIC_RESERVATIONS:reservations}
+  securite:
+    # Keycloak (prk-iam-01). KEYCLOAK_URL : adresse où ce service lit les clés publiques ;
+    # KEYCLOAK_ISSUER : émetteur attendu dans les jetons (l'adresse utilisée par les clients).
+    jwk-set-uri: ${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:sirius-parking}/protocol/openid-connect/certs
+    issuer: ${KEYCLOAK_ISSUER:${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:sirius-parking}}
+    audience: sirius-api
 
 management:
   endpoints:

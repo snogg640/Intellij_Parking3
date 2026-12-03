@@ -33,6 +33,8 @@ public class Reservation {
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
+    private Instant paidAt;
+
     protected Reservation() {
         // requis par JPA
     }
@@ -53,4 +55,11 @@ public class Reservation {
     public Instant getEndTime() { return endTime; }
     public ReservationStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getPaidAt() { return paidAt; }
+
+    /** Paiement accepté (simulé : pas encore de prestataire de paiement). */
+    public void markPaid(Instant when) {
+        this.status = ReservationStatus.PAID;
+        this.paidAt = when;
+    }
 }
