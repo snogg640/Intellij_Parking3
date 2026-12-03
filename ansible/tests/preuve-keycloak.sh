@@ -19,7 +19,6 @@ admin_mdp="$(od -An -N18 -tx1 /dev/urandom | tr -d ' \n')"   # jetable, jamais �
 
 nettoyer() {
   docker rm -f "$id" >/dev/null 2>&1 || true
-  docker network rm "$id" >/dev/null 2>&1 || true
   docker volume rm -f "$id" >/dev/null 2>&1 || true
 }
 trap nettoyer EXIT
@@ -35,16 +34,17 @@ docker run --rm -w / -v "$racine:/src:ro" -v "$id:/import" -e RENDU_DIR=/tmp/ren
   cp /tmp/rendu/prk-iam-01/realm-sirius-parking.json /import/ && chmod 644 /import/*'
 
 echo "==> Démarrage de $image_kc (local, jetable, mémoire max $memoire comme sur la VM)"
-docker network create "$id" >/dev/null
-docker run -d --name "$id" --memory="$memoire" --network "$id" --network-alias keycloak \
+docker run -d --name "$id" --memory="$memoire" \
   -v "$id:/opt/keycloak/data/import:ro" \
   -e KC_DB=dev-file -e KC_HTTP_ENABLED=true -e KC_HOSTNAME_STRICT=false -e KC_HEALTH_ENABLED=true \
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin-preuve -e KC_BOOTSTRAP_ADMIN_PASSWORD="$admin_mdp" \
   "$image_kc" start --import-realm >/dev/null
 
-echo "==> Parcours de l'application"
-if ! docker run --rm --network "$id" -v "$racine/ansible/tests:/t:ro" \
-     -e KC_URL=http://keycloak:8080 -e KC_ADMIN=admin-preuve -e KC_ADMIN_PASSWORD="$admin_mdp" \
+# La preuve partage le réseau du conteneur Keycloak et l'appelle par 127.0.0.1 :
+# mêmes conditions que sur la VM à travers le tunnel SSH (cookies « Secure » sur localhost).
+echo "==> Parcours de l'application (par 127.0.0.1, comme à travers le tunnel vers la VM)"
+if ! docker run --rm --network "container:$id" -v "$racine/ansible/tests:/t:ro" \
+     -e KC_URL=http://127.0.0.1:8080 -e KC_ADMIN=admin-preuve -e KC_ADMIN_PASSWORD="$admin_mdp" \
      -e PYTHONIOENCODING=utf-8 "$outils" python3 -I /t/preuve_keycloak.py; then
   echo "--- journal Keycloak (fin) ---"; docker logs "$id" 2>&1 | tail -20
   exit 1

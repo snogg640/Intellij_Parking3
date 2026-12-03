@@ -88,10 +88,21 @@ class Page(HTMLParser):
             self._courant = None
 
 
+class _PolitiqueCookies(http.cookiejar.DefaultCookiePolicy):
+    """Comme un navigateur : http://localhost et 127.0.0.1 sont des « contextes sûrs ».
+    Keycloak y pose des cookies Secure, qu'il faut donc renvoyer même en http
+    (cas du tunnel SSH vers la VM)."""
+
+    def return_ok_secure(self, cookie, request):
+        hote = urllib.parse.urlparse(request.get_full_url()).hostname
+        return hote in ("localhost", "127.0.0.1", "::1") or super().return_ok_secure(cookie, request)
+
+
 class Navigateur:
     def __init__(self):
+        cookies = http.cookiejar.CookieJar(policy=_PolitiqueCookies())
         self._ouvreur = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), _SansRedirection())
+            urllib.request.HTTPCookieProcessor(cookies), _SansRedirection())
 
     def _requete(self, url, donnees=None):
         corps = urllib.parse.urlencode(donnees).encode() if donnees is not None else None
