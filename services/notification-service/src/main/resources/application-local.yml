@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:notification;MODE=MySQL
+    username: sa
+    password: ""
+  jpa:
+    show-sql: true
+  kafka:
+    bootstrap-servers: localhost:19092
